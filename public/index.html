@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recruiting Agents | Pixel AI Solutions</title>
+  <meta name="description" content="Recruiting agent interactive workflow demo by Pixel AI Solutions. Sample data only.">
+  <link rel="icon" href="/pixel-p.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="pxd pxd-brand">
+    <a href="https://pixelaisolutions.com"><img src="/pixel-p.svg" width="25" height="40" alt="">Pixel AI Solutions</a>
+    <a class="pxd-back" href="https://pixelaisolutions.com/services#recruiting-agent-video">&larr; Back to services</a>
+  </header>
+
+  <main class="pxd">
+    <section class="pxd-hero">
+      <span class="pxd-badge">Mock demo &middot; sample data</span>
+      <h1>Applications checked against clear requirements. Interviews booked. Recruiters decide.</h1>
+      <p>Try a recruiting agent. Apply as a candidate from a phone-sized form, then switch to the recruiter and hiring manager to see the evidence behind each check, override it on record, offer interview slots and keep candidates in control of their data.</p>
+    </section>
+    <ol class="pxd-steps"><li>Choose your role</li><li>Apply, review, book an interview</li><li>Check the record</li></ol>
+    <p class="pxd-sample-note">This demo runs on invented data (Harrow Logistics and fictional candidates) with a fixed sample date of 1 Dec 2026. The agent here checks applications with fixed rules and word matching, not a language model, and it never rejects anyone: a recruiter always decides. Nothing is stored or sent, and nothing you type leaves your browser. A live recruiting agent uses your roles, requirements, calendar, interview process and employer brand.</p>
+
+    <div class="pxd-columns">
+      <aside class="pxd-panel" aria-labelledby="who-title">
+        <h2 id="who-title">1. Who are you?</h2>
+        <div class="pxd-roles" id="roles" role="group" aria-label="Viewing as"></div>
+        <p class="pxd-small" id="role-note"></p>
+        <h3>Your brand colour</h3>
+        <div class="pxd-swatches" id="swatches" role="group" aria-label="Careers site brand colour"></div>
+        <h3>Guided walk-throughs</h3>
+        <div class="pxd-list" id="scenarios"></div>
+        <div class="pxd-actions"><button type="button" class="pxd-secondary" id="reset">Reset the demo</button></div>
+      </aside>
+
+      <section class="pxd-stage" aria-label="Recruiting agent">
+        <div class="pxd-caption" id="caption" role="status" aria-live="polite" hidden></div>
+        <div class="ra" id="portal"></div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
