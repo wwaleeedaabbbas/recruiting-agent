@@ -1,4 +1,7 @@
 import { FIRM, TODAY, JOB, FAQ, USERS, STAGES, SHIFTS, SCENARIOS, REJECT_REASONS, SAMPLE_APPLICATION, MAX_CV_MB, ALLOWED_CV, newState, act, view, counts, mineOf, auditFor, slotLabel, slotFree, fmtDate, resolveId, runStep } from './engine.js';
+import { aiStatus, aiCall } from './ai-client.js';
+import { cvReading, faqPick } from './ai-rules.js';
+import { readFileText } from './read-file.js';
 
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -18,6 +21,39 @@ const h = (tag, props, ...kids) => {
 const COLOURS = [['#1f5fbf', '#e8f0fc', 'Blue'], ['#0f766e', '#e2f4f1', 'Teal'], ['#6d4bc3', '#efeafa', 'Violet']];
 let S = newState(), who = 'nadia', tab = 'mine', toast = null, accent = 0, stage = 'all', sel = null, drafts = {}, answer = null, token = 0, focusKey = null;
 const user = () => USERS[who];
+let AI = { live: false }, readings = {};
+const aiBadge = () => h('span', { class: 'ra-chip ' + (AI.live ? 'ok' : 'plain') }, AI.live ? `AI on · ${AI.label}` : 'AI off · built-in rules');
+async function readCv(a) {
+  const key = a.id + a.form.cvText; if (readings[key]?.busy) return; readings[key] = { busy: true }; render();
+  const reqs = [...JOB.must, ...JOB.nice];
+  try { const r = await aiCall({ task: 'cv', cv: a.form.cvText, requirements: reqs }); readings[key] = { ...cvReading(r.result, a.form.cvText, reqs.map((x) => x.id)), by: r.provider }; }
+  catch { readings[key] = { error: 'The AI could not read this CV just now. The checks above still apply.' }; }
+  render();
+}
+function readingCard(a) {
+  if (!AI.live || !a.form.cvText) return null; const x = readings[a.id + a.form.cvText];
+  if (!x || x.error) return h('div', { class: 'ra-actions' }, h('button', { type: 'button', class: 'ra-btn small', onclick: () => readCv(a) }, 'Read the CV with AI'), x ? h('small', { class: 'ra-sub', style: 'margin:0' }, x.error) : null);
+  if (x.busy) return h('p', { class: 'ra-sub', role: 'status' }, 'Reading the CV…');
+  return h('div', { class: 'ra-card', style: 'margin:12px 0' }, h('h3', null, `AI reading · ${x.by}`), h('p', { class: 'ra-sub' }, x.summary),
+    h('ul', null, x.evidence.map((e) => h('li', null, h('strong', null, REQ[e.id] + ': '), `“${e.quote}”`))),
+    x.questions.length ? [h('p', { class: 'ra-sub' }, 'Suggested interview questions'), h('ul', null, x.questions.map((q) => h('li', null, q)))] : null,
+    h('p', { class: 'ra-hint' }, 'Quotes are checked against the CV. The reading does not change the result or decide anything.'));
+}
+async function askRole() {
+  const q = String(drafts.q ?? '').trim(); if (!q) { run('ask', { q }); return; }
+  let hit = null;
+  if (AI.live) { try { answer = { q, a: 'Checking the approved role information…', src: 'One moment' }; render(); hit = faqPick((await aiCall({ task: 'ask', q, faq: FAQ })).result, FAQ); } catch { /* fall back to keywords */ } }
+  if (hit) answer = { q, a: hit.a, src: 'Approved role information' };
+  else { const r = act(S, who, 'ask', { q }); if (!r.ok) { toast = { ok: false, text: r.reason }; answer = null; return render(); } answer = { q, a: r.answer, src: r.source }; }
+  drafts.q = ''; toast = null; render();
+}
+async function addCv(file) {
+  if (!file) return;
+  try { const text = (await readFileText(file)).replace(/\s+/g, ' ').trim().slice(0, 1500); if (text.length < 20) throw new Error('No readable text in that file.');
+    Object.assign(drafts, { 'a:cv': file.name.slice(0, 60), 'a:size': (file.size / 1048576).toFixed(2), 'a:text': text }); toast = { ok: true, text: 'CV read in your browser. Check the summary below.' };
+  } catch (e) { toast = { ok: false, text: e.message || 'That file could not be read.' }; }
+  render();
+}
 const staff = () => user().type === 'recruiter' || user().type === 'manager';
 
 function renderControls() {
@@ -41,7 +77,7 @@ function render() {
   if (!tabs.some(([k]) => k === tab)) tab = tabs[0][0];
   const portal = $('portal'); portal.style.setProperty('--accent', COLOURS[accent][0]); portal.style.setProperty('--accent-soft', COLOURS[accent][1]);
   portal.replaceChildren(...[
-    h('div', { class: 'ra-top' }, h('div', { class: 'ra-logo', 'aria-hidden': 'true' }, 'H'), h('div', { class: 'ra-brand' }, h('strong', null, FIRM), h('span', null, 'Careers and recruiting')), h('div', { class: 'ra-user' }, `${u.name} · ${u.title}`, h('br'), `Sample date ${fmtDate(TODAY)}`)),
+    h('div', { class: 'ra-top' }, h('div', { class: 'ra-logo', 'aria-hidden': 'true' }, 'H'), h('div', { class: 'ra-brand' }, h('strong', null, FIRM), h('span', null, 'Careers and recruiting')), aiBadge(), h('div', { class: 'ra-user' }, `${u.name} · ${u.title}`, h('br'), `Sample date ${fmtDate(TODAY)}`)),
     h('div', { class: 'ra-tabs', role: 'tablist' }, tabs.map(([k, label]) => h('button', { type: 'button', class: 'ra-tab', role: 'tab', 'aria-selected': String(tab === k), onclick: () => { tab = k; toast = null; render(); } }, label))),
     toast ? h('div', { class: 'ra-toast ' + (toast.ok ? 'ok' : 'bad'), role: 'status' }, toast.text) : null,
     h('div', { class: 'ra-body', role: 'tabpanel' }, tab === 'mine' ? minePanel() : tab === 'role' ? rolePanel() : tab === 'pipeline' ? pipelinePanel() : activityPanel()),
@@ -56,6 +92,7 @@ function applyForm() {
   const shifts = drafts.shifts || []; const lab = (t, input, id) => h('div', { class: 'ra-field' }, h('label', { for: id }, t), input);
   const yn = (key) => field(key, { id: key, class: 'ra-select', 'aria-label': key }, 'select', [h('option', { value: '' }, 'Choose'), h('option', { value: 'yes' }, 'Yes'), h('option', { value: 'no' }, 'No')]);
   return h('div', { class: 'ra-ph' }, h('h3', { style: 'margin:4px 0 2px' }, JOB.title), h('p', { class: 'ra-sub' }, `${JOB.where} · ${JOB.pay}`),
+    lab('Upload your CV (PDF or Word) to fill in the summary', h('input', { type: 'file', id: 'a:file', class: 'ra-input', accept: '.pdf,.docx', onchange: (e) => addCv(e.target.files[0]) }), 'a:file'),
     lab('Full name', field('a:name', { id: 'a:name', class: 'ra-input', maxlength: 60, autocomplete: 'off' }), 'a:name'),
     lab('Email', field('a:email', { id: 'a:email', class: 'ra-input', maxlength: 80, autocomplete: 'off' }), 'a:email'),
     lab('Years supervising a team', field('a:years', { id: 'a:years', class: 'ra-input', type: 'number', min: 0, max: 40 }), 'a:years'),
@@ -71,7 +108,7 @@ function applyForm() {
 function askBox() {
   return h('div', { class: 'ra-card', style: 'margin-top:14px' }, h('h3', null, 'Ask about the role'), h('p', { class: 'ra-sub' }, 'Answers come only from approved role information.'),
     h('div', { class: 'ra-actions', style: 'margin:0' }, field('q', { type: 'text', class: 'ra-input grow', placeholder: 'e.g. What is the pay?', maxlength: 120, 'aria-label': 'Question about the role' }),
-      h('button', { type: 'button', class: 'ra-btn small', onclick: () => { const r = act(S, who, 'ask', { q: drafts.q }); if (r.ok) { answer = { q: drafts.q, a: r.answer, src: r.source }; drafts.q = ''; toast = null; } else toast = { ok: false, text: r.reason }; render(); } }, 'Ask')),
+      h('button', { type: 'button', class: 'ra-btn small', onclick: askRole }, 'Ask')),
     answer ? h('div', { class: 'ra-next', style: 'margin-bottom:0' }, h('small', null, answer.src || 'Passed to a recruiter'), answer.a) : null);
 }
 function minePanel() {
@@ -117,6 +154,7 @@ function detail(a, u) {
     f.cvText ? h('p', { class: 'ra-sub', style: 'font-style:italic' }, `“${f.cvText}”`) : null,
     s.verdict !== 'erased' ? [h('div', { class: 'ra-rec ' + s.verdict }, h('small', null, 'Agent recommendation (not a decision)'), s.recommendation),
       h('div', { class: 'ra-wrap' }, h('table', { class: 'ra-table ra-check' }, h('thead', null, h('tr', null, ['Requirement', 'Result', 'Evidence'].map((x) => h('th', null, x)))), h('tbody', null, s.checks.map((c) => h('tr', null, h('td', null, REQ[c.id], c.must ? '' : ' (nice to have)'), h('td', null, chip(c.status === 'met' ? 'ok' : c.status === 'unclear' ? 'warn' : c.must ? 'bad' : 'plain', c.status === 'met' ? 'Met' : c.status === 'unclear' ? 'Unclear' : 'Not met')), h('td', null, c.evidence))))))] : h('div', { class: 'ra-rec erased' }, 'Details erased on request. Only a record that this happened remains.'),
+    rec && !a.erased ? readingCard(a) : null,
     a.override ? h('div', { class: 'ra-reject', style: 'background:#fdf3e0;color:#7a4b00' }, a.override) : null,
     a.feedback ? h('div', { class: 'ra-next' }, h('small', null, `Interview feedback · ${a.feedback.by}`), `${a.feedback.score} out of 5: ${a.feedback.note}`) : null,
     rec && !a.erased ? actions(a, slotsFree, offerPick) : null,
@@ -167,3 +205,4 @@ async function walk(sc) {
 
 $('reset').addEventListener('click', () => { stopWalk(); S = newState(); who = 'nadia'; tab = 'mine'; toast = null; drafts = {}; answer = null; stage = 'all'; sel = null; render(); });
 render();
+aiStatus().then((s) => { AI = s; render(); });
