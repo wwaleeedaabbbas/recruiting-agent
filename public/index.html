@@ -7,6 +7,7 @@
   <meta name="description" content="Recruiting agent interactive workflow demo by Pixel AI Solutions. Sample data only.">
   <link rel="icon" href="/pixel-p.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/theme.css">
 </head>
 <body>
   <header class="pxd pxd-brand">
@@ -21,7 +22,7 @@
       <p>Try a recruiting agent. Apply as a candidate from a phone-sized form, then switch to the recruiter and hiring manager to see the evidence behind each check, override it on record, offer interview slots and keep candidates in control of their data.</p>
     </section>
     <ol class="pxd-steps"><li>Choose your role</li><li>Apply, review, book an interview</li><li>Check the record</li></ol>
-    <p class="pxd-sample-note">This demo runs on invented data (Harrow Logistics and fictional candidates) with a fixed sample date of 1 Dec 2026. Requirement checks are fixed rules. When AI is on (Gemini, with OpenRouter as fallback) it quotes evidence from a CV, suggests interview questions and picks the approved answer to a candidate’s question; it never changes a result or rejects anyone. CV files are read in your browser; only the text of a CV summary or question is sent to the AI. Please do not use real personal data.</p>
+    <p class="pxd-sample-note">This demo runs on invented data (Harrow Logistics and fictional candidates) with a fixed sample date of 1 Dec 2026. Requirement checks are fixed rules. When AI is on (Claude on AWS Bedrock, with OpenRouter and Google Gemini as fallbacks) it quotes evidence from a CV, suggests interview questions and picks the approved answer to a candidate’s question; it never changes a result or rejects anyone. CV files are read in your browser; only the text of a CV summary or question is sent to the AI. Please do not use real personal data.</p>
 
     <div class="pxd-columns">
       <aside class="pxd-panel" aria-labelledby="who-title">
@@ -37,10 +38,11 @@
 
       <section class="pxd-stage" aria-label="Recruiting agent">
         <div class="pxd-caption" id="caption" role="status" aria-live="polite" hidden></div>
-        <div class="ra" id="portal"></div>
+        <div class="ra" id="portal" data-url="hire.harrowlogistics.com/pipeline"></div>
       </section>
     </div>
   </main>
+  <script src="/shell.js" defer></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
