@@ -195,14 +195,15 @@ async function walk(sc) {
     const st = sc.steps[i]; who = st.as; tab = st.tab || tab; if (st.select) sel = st.select; toast = null;
     if (st.action === 'apply') { const p = st.payload; Object.assign(drafts, { 'a:name': p.name, 'a:email': p.email, 'a:years': String(p.years), 'a:rtw': p.rtw, 'a:forklift': p.forklift, shifts: [...p.shifts], 'a:cv': p.cvName, 'a:size': String(p.cvSizeMb), 'a:text': p.cvText, consent: !!p.consent }); }
     const cap = $('caption'); cap.hidden = false; cap.replaceChildren(h('small', null, `${sc.title} · step ${i + 1} of ${sc.steps.length}`), st.caption);
-    render(); await wait(1700); if (my !== token) return;
+    render(); await PXT.lead(st); if (my !== token) return;
     const res = runStep(S, st); if (st.action) toast = { ok: res.ok, text: res.ok ? res.message : res.reason };
     if (res.ok && st.action === 'apply') drafts = {};
-    render(); await wait(2400); if (my !== token) return;
+    render(); await PXT.hold(); if (my !== token) return;
   }
-  const cap = $('caption'); cap.replaceChildren(h('small', null, 'Walk-through finished'), 'Now try it yourself: apply as Nadia, then switch to the recruiter or hiring manager on the left.'); render();
+  const cap = $('caption'); cap.replaceChildren(h('small', null, 'Walk-through finished'), 'Now try it yourself: apply as Nadia, then switch to the recruiter or hiring manager.'); render();
 }
 
 $('reset').addEventListener('click', () => { stopWalk(); S = newState(); who = 'nadia'; tab = 'mine'; toast = null; drafts = {}; answer = null; stage = 'all'; sel = null; render(); });
 render();
 aiStatus().then((s) => { AI = s; render(); });
+addEventListener('pxt:stop', stopWalk);
